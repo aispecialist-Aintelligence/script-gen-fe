@@ -14,7 +14,6 @@ ENV/
 *.log
 
 # IDE
-.vscode/
 .idea/
 *.swp
 *.swo
@@ -25,4 +24,5 @@ Thumbs.db
 
 # Project specific
 Pipfile.lock
-.env
+config.bat
+node_modules

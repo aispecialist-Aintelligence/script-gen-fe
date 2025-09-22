@@ -1,4 +1,8 @@
+import utils.http_session
+import utils.transport
+import utils.session
 import streamlit as st
+import streamlit.components.v1 as components
 import requests
 import re
 import time
@@ -18,6 +22,8 @@ if 'doc_id' not in st.session_state:
     st.session_state.doc_id = ""
 if 'script_type' not in st.session_state:
     st.session_state.script_type = "script_ideas"
+if 'speech_counter' not in st.session_state:
+    st.session_state.speech_counter = 0
 
 # Title
 st.title("🎬 Aligned Intelligence Script Studio")
@@ -153,11 +159,66 @@ document_text = st.text_area(
 
 # Change request
 st.markdown("### Request Changes")
+
+# Create columns for label and mic button
+label_col, mic_col = st.columns([10, 1])
+
+with label_col:
+    st.markdown("**What changes would you like?**")
+
+with mic_col:
+    # Create a placeholder for the speech recognition component
+    speech_placeholder = st.empty()
+    
+    # Simple microphone button - keep the working version
+    if st.button("🎤", key="mic_button", help="Click to start voice recording", disabled=not st.session_state.connected):
+        st.session_state.speech_counter += 1
+        # Use the placeholder to inject the speech recognition
+        with speech_placeholder:
+            components.html(f"""
+            <script>
+            (function() {{
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {{
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    const recognition = new SpeechRecognition();
+                    recognition.continuous = false;
+                    recognition.interimResults = false;
+                    recognition.lang = 'en-US';
+                    
+                    recognition.onresult = function(event) {{
+                        const transcript = event.results[0][0].transcript;
+                        // Find the text area and append the transcript
+                        const textAreas = window.parent.document.querySelectorAll('textarea');
+                        textAreas.forEach(ta => {{
+                            if (ta.placeholder && ta.placeholder.includes('Describe your changes')) {{
+                                ta.value = ta.value + (ta.value ? ' ' : '') + transcript;
+                                ta.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                            }}
+                        }});
+                    }};
+                    
+                    recognition.onerror = function(event) {{
+                        if (event.error === 'not-allowed') {{
+                            alert('Please allow microphone access and try again.');
+                        }}
+                    }};
+                    
+                    recognition.start();
+                }} else {{
+                    alert('Speech recognition is not supported in your browser.');
+                }}
+            }})();
+            </script>
+            """, height=0)
+
+# Text area for changes
 change_text = st.text_area(
     "What changes would you like?", 
     height=100, 
     placeholder="Describe your changes...",
-    disabled=not st.session_state.connected
+    disabled=not st.session_state.connected,
+    key="change_text_area",
+    label_visibility="collapsed"
 )
 
 # Buttons
